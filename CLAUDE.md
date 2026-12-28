@@ -27,7 +27,7 @@
 | `00-constants.js` | React destructuring, GUIDE_MAP, TRADER定数, マップ一覧 `RAID_MAPS`・マップ名正規化 `normalizeRaidMapName`・目標チェックキー `raidObjKey`・目標分類 `classifyRaidObj`・途中進捗の対象 `isProgressTargetObj`/`isProgressStepObj`・マップ画像定数, GraphQLクエリ | ~290 |
 | `01-api.js` | fetchGraphQL + json.tarkov.dev フォールバック変換 | ~410 |
 | `02-translations.js` | translateObjective, getObjTypeLabel | ~75 |
-| `03-storage.js` | loadState, saveState, 全データバックアップ（exportAllData/restoreAllData）, IndexedDB（差し替えマップ画像）, モードシステム（シーズン id `season_current` の移行 `migrateSeasonIds`・新シーズン開始 `startNewSeason`） | ~375 |
+| `03-storage.js` | loadState, saveState, 全データバックアップ（exportAllData/restoreAllData）, IndexedDB（差し替えマップ画像）, モードシステム（シーズン id `season_current` の移行 `migrateSeasonIds`・シーズンの定義 `SEASON_DEFS`・自動切り替え `syncCurrentSeason`） | ~375 |
 | `04-helpers.js` | 数値フォーマット, Wiki取得, levenshtein | ~145 |
 | `05-icons.js` | IP(SVGパス) + Icon コンポーネント (JSX) | ~75 |
 | `06-themes.js` | THEMES + applyTheme | ~16 |
@@ -168,7 +168,8 @@ GraphQL が復旧すれば `fetchGraphQL()` が自動的にそちらを使い始
 | キー | 内容 |
 |---|---|
 | `eft_active_mode` | 現在アクティブなモード文字列（`'pvp'` / `'pve'` / `'season_current'` / 過去のシーズン id）|
-| `eft_seasons` | 追加済みシーズンの id 配列（先頭が今のシーズン・以降は新しい順。例: `["season_current","season_past_20270115"]`）|
+| `eft_seasons` | シーズンの id 配列（アプリが管理。先頭が今のシーズン・以降は新しい順。例: `["season_current","season_past_s1"]`）|
+| `eft_season_no` | `season_current` のデータがどのシーズンのものか（`SEASON_DEFS` の `no`）。アプリの定義より古ければ起動時に過去のシーズンへ移す |
 | `eft_guides_v1` | ガイドビューアのチェック済みステップ（モード非依存）|
 | `eft_custom_tasks_v1` | 出撃準備タブで手動登録したカスタムタスク（全モード共通）|
 | `eft_presets_v1` / `eft_presets_standard` | 武器プリセット比較の登録プリセット / 基準プリセットID |
@@ -199,16 +200,19 @@ GraphQL が復旧すれば `fetchGraphQL()` が自動的にそちらを使い始
 
 ### モードシステム設計（2026-07-04）
 
-**モードの種類**: `pvp`（通常PvP）・`pve`（PvEサーバ）・`season_current`（今のシーズン）・過去のシーズン（`season_past_YYYYMMDD`／移行前の番号付き `season_N`）
+**モードの種類**: `pvp`（通常PvP）・`pve`（PvEサーバ）・`season_current`（今のシーズン）・過去のシーズン（`season_past_sN`／以前の手動ボタンで残した `season_past_YYYYMMDD`／移行前の番号付き `season_N`）
 
 **シーズンの id（2026-11-13・Issue #57）**: 今のシーズンは全員同じ固定 id **`season_current`**（Discord 出撃共有の `mode` をそろえるため。以前はブラウザごとに `season_1`, `season_2`… と番号を振っていた）。
 - 起動時に毎回 `migrateSeasonIds()`（`99-mount.js`）が、シーズン一覧に `season_current` が無ければ**いちばん大きい番号の `season_N`** の `eft_*__season_N` キーを `__season_current` へ移し、一覧とアクティブモードも置き換える（古いバックアップを復元したときも次の起動で移る）。他の `season_N` は過去のシーズンとして残る。
-- モードバーの「+ シーズン追加」（`season_current` が無いとき）/「+ 新シーズン開始」（あるとき・確認ダイアログあり）= `startNewSeason()`。後者は今の `season_current` のキーを `season_past_YYYYMMDD`（同じ日の2回目以降は `_2`…）へ移し、空の `season_current` に切り替える。
+- **シーズンはアプリで管理し、利用者は追加できない**（2026-12-28）。人によって始める時期が違うと、同じ `season_current` でも中身のシーズンがずれて Discord 出撃共有で突き合わせられないため。Issue #57 のときに仮で置いた「+ シーズン追加」/「+ 新シーズン開始」ボタンは廃止。
+- **新しいシーズンが始まったら `SEASON_DEFS`（`03-storage.js`）に1行足して公開する**（`no`・`title`・`start`）。開始前に足しておけば、`start` を過ぎた後の起動で切り替わる。
+- 起動時に毎回 `syncCurrentSeason()`（`migrateSeasonIds()` の後）が、`eft_season_no` が定義より古ければ `season_current` のキーを `season_past_sN`（N = 前のシーズン番号・重なったら `_2`…）へ移し、空の `season_current` にする。データが無ければ過去のシーズンは作らない。`eft_season_no` が無いデータはシーズン1とみなすが、開始日以降に手動ボタンで始めていた形跡（`season_past_YYYYMMDD` の日付・日誌の日付）があれば今のシーズンのまま残す。
+- Discord に送る `mode` は `season_current` のまま（形式・Bot の変更なし）。
 - **過去のシーズンは Discord に送らない**（`isPastSeasonMode()`。共有データを作らず、自動送信なし・即時同期ボタンは押せない）。
-- `isSeasonMode(mode)` は `season_` で始まるもの全て（取得データは `pvp-season`）。表示は `getModeLabel()`: `Season` / `過去 Season（〜YYYY/MM/DD）` / `過去 Season N`。
+- `isSeasonMode(mode)` は `season_` で始まるもの全て（取得データは `pvp-season`）。表示は `getModeLabel()`: `Season 2`（今のシーズンの番号）/ `Season 1`（`season_past_s1`）/ `過去 Season（〜YYYY/MM/DD）` / `過去 Season（旧データ N）`。
 
 **UIの位置**: タイトル下・タブバー上の「モードバー」（`.mode-bar`）  
-→ `[PvP] [PvE] [Season] [過去 Season（〜…）] [+ 新シーズン開始]`。アクティブモードはアクセントカラーで強調。過去のシーズンは薄い文字（`.mode-btn-past`）。
+→ `[PvP] [PvE] [Season 2] [Season 1]`（過去のシーズンはデータがある人だけ）。アクティブモードはアクセントカラーで強調。過去のシーズンは薄い文字（`.mode-btn-past`）。
 
 **切り替え動作**: `switchMode(mode)` が `eft_active_mode` を書き換えて `window.location.reload()`。
 セッション中にモードは変わらないので、`activeMode` と `seasons` は App 内でローカル変数（useState 不要）。

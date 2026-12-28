@@ -120,8 +120,6 @@
   .mode-btn:hover { border-color: var(--accent); color: var(--accent); }
   .mode-btn.active { border-color: var(--accent); background: var(--accent); color: var(--accent-on); cursor: default; }
   .mode-btn-past:not(.active) { color: var(--text-dim); font-weight: normal; }
-  .mode-btn-add { color: var(--text-dim); font-weight: normal; border-style: dashed; }
-  .mode-btn-add:hover { color: var(--accent); border-style: dashed; }
 
   .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 8px 8px; cursor: pointer; border-bottom: 2px solid transparent; font-size: 9px; font-weight: 600; color: var(--text-secondary); transition: color .15s, background .15s; white-space: nowrap; min-width: 44px; max-width: 70px; overflow: hidden; }
   .tab:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }

@@ -54,16 +54,12 @@
           <button
             key={mode}
             className={`mode-btn${isPastSeasonMode(mode) ? ' mode-btn-past' : ''}${activeMode === mode ? ' active' : ''}`}
-            title={isPastSeasonMode(mode) ? '過去のシーズン（Discord には送りません）' : undefined}
+            title={isPastSeasonMode(mode) ? '過去のシーズン（Discord には送りません）' : isSeasonMode(mode) ? `今のシーズン: ${getCurrentSeasonDef().title}` : undefined}
             onClick={() => { if (activeMode !== mode) switchMode(mode); }}>
             {getModeLabel(mode)}
           </button>
         ))}
-        {/* 今のシーズンは固定 id season_current（Issue #57）。2回目以降は今のシーズンを過去のシーズンへ移して空の Season を作る */}
-        <button className="mode-btn mode-btn-add" onClick={startNewSeason}
-          title={seasons.includes(CURRENT_SEASON_ID) ? '新しいシーズンを始める（今のシーズンは過去のシーズンとして残ります）' : 'シーズンを追加'}>
-          {seasons.includes(CURRENT_SEASON_ID) ? '+ 新シーズン開始' : '+ シーズン追加'}
-        </button>
+        {/* シーズンはアプリで管理する（SEASON_DEFS・03-storage.js）。利用者が追加する操作は置かない */}
       </div>
 
       {/* Tabs */}
