@@ -17,13 +17,31 @@ function modeKey(baseKey) {
   return baseKey + '__' + getActiveMode();
 }
 
+// ── シーズンの定義（アプリで管理する・利用者は追加できない） ──
+// 新しいシーズンが始まったら、ここに1行足して公開する（開始前に足しておいてもよい。start を過ぎた後の起動で切り替わる）。
+// 全員が同じ定義で切り替わるので、Discord 出撃共有で突き合わせるシーズンがそろう。
+//   no: 公式のシーズン番号（連番） / title: シーズン名 / start: 開始日時（UTC。null = 最初のシーズン）
+const SEASON_DEFS = [
+  { no: 1, title: 'KORD BREACH',   start: null },
+  { no: 2, title: 'UNTAR Control', start: '2026-12-26T00:00:00Z' },
+];
+/** season_current のデータがどのシーズン（no）のものかを記録するキー */
+const SEASON_NO_KEY = 'eft_season_no';
+
+/** 今のシーズンの定義を返す（開始日時を過ぎたもののうち最後） */
+function getCurrentSeasonDef(now = Date.now()) {
+  return SEASON_DEFS.filter(s => !s.start || Date.parse(s.start) <= now).pop();
+}
+
 // ── シーズンの id（Issue #57） ──
 // 今のシーズンは全員同じ固定 id 'season_current'（Discord 出撃共有の mode をそろえるため）。
-// 過去のシーズン: 'season_past_YYYYMMDD'（新シーズンを始めた日・同じ日に2回目以降は '_2' '_3'…）と、
-// 移行前の番号付き 'season_N'（2つ以上シーズンを持っていた人の古いほう）。過去のシーズンは Discord に送らない。
+// 過去のシーズン（Discord に送らない）:
+//   'season_past_sN'       … アプリが自動で切り替えたもの（N = 公式のシーズン番号・重なったら '_2' '_3'…）
+//   'season_past_YYYYMMDD' … 以前の「+ 新シーズン開始」ボタンで残したもの
+//   'season_N'             … さらに以前の番号付き（N はブラウザごとの追加順で、公式の番号ではない）
 const CURRENT_SEASON_ID = 'season_current';
 
-/** シーズン一覧を返す（例: ['season_current', 'season_past_20270115']。先頭が今のシーズン・以降は新しい順） */
+/** シーズン一覧を返す（例: ['season_current', 'season_past_s1']。先頭が今のシーズン・以降は新しい順） */
 function getSeasons() {
   try { return JSON.parse(localStorage.getItem(SEASONS_META_KEY)) || []; } catch { return []; }
 }
@@ -57,8 +75,11 @@ function _moveModeKeys(fromMode, toMode) {
   keys.forEach(k => {
     const to = k.slice(0, -suffix.length) + '__' + toMode;
     if (localStorage.getItem(to) !== null) return;
-    localStorage.setItem(to, localStorage.getItem(k));
+    // 容量の上限に近くても移せるように、先に消してから書く（失敗したら元に戻す）
+    const value = localStorage.getItem(k);
     localStorage.removeItem(k);
+    try { localStorage.setItem(to, value); }
+    catch (e) { localStorage.setItem(k, value); throw e; }
   });
 }
 
@@ -85,26 +106,57 @@ function switchMode(mode) {
   window.location.reload();
 }
 
-/**
- * 新しいシーズンを始めてそのモードに切り替える（モードバーの「+ シーズン追加」/「+ 新シーズン開始」）。
- * まだシーズンが無ければ season_current を作るだけ。あれば今の season_current のデータを
- * 過去のシーズン（season_past_YYYYMMDD）へ移し、空の season_current を作る。
- */
-function startNewSeason() {
-  const seasons = getSeasons();
-  if (!seasons.includes(CURRENT_SEASON_ID)) {
-    saveSeasons([CURRENT_SEASON_ID, ...seasons]);
-    switchMode(CURRENT_SEASON_ID);
-    return;
+/** season_current に保存データ（eft_*__season_current）があるか */
+function _hasCurrentSeasonData() {
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(BACKUP_KEY_PREFIX) && k.endsWith('__' + CURRENT_SEASON_ID)) return true;
   }
-  if (!confirm('新しいシーズンを始めますか？\n\n今のシーズンの進捗は「過去 Season」としてこのブラウザに残り、空の Season から始まります。\n（Discord に送るのは今のシーズンだけです）')) return;
-  const d = new Date();
-  const base = `season_past_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  let pastId = base;
-  for (let n = 2; seasons.includes(pastId); n++) pastId = `${base}_${n}`;
-  _moveModeKeys(CURRENT_SEASON_ID, pastId);
-  saveSeasons([CURRENT_SEASON_ID, pastId, ...seasons.filter(s => s !== CURRENT_SEASON_ID)]);
-  switchMode(CURRENT_SEASON_ID);
+  return false;
+}
+
+/**
+ * 番号の記録（eft_season_no）が無い season_current が、すでに今のシーズンのデータかどうか。
+ * 記録を始める前に、利用者が手動ボタンで新シーズンを始めていた場合に、そのデータを過去へ送らないため。
+ *  - 今のシーズンの開始日以降に残した過去のシーズン（season_past_YYYYMMDD）がある
+ *  - または、日誌の記録がすべて開始日以降のもの（1件以上）
+ */
+function _isUnmarkedDataCurrent(def, seasons) {
+  if (!def.start) return true;
+  const startDay = def.start.slice(0, 10);
+  if (seasons.some(s => {
+    const m = s.match(/^season_past_(\d{4})(\d{2})(\d{2})(?:_\d+)?$/);
+    return m && `${m[1]}-${m[2]}-${m[3]}` >= startDay;
+  })) return true;
+  try {
+    const days = Object.keys(JSON.parse(localStorage.getItem('eft_journal_v1__' + CURRENT_SEASON_ID)) || {});
+    return days.length > 0 && days.every(d => d >= startDay);
+  } catch { return false; }
+}
+
+/**
+ * アプリの定義（SEASON_DEFS）に合わせてシーズンを切り替える（起動時に毎回呼ぶ・冪等）。
+ * season_current のデータが前のシーズンのものなら過去のシーズン（season_past_sN）へ移し、空の season_current にする。
+ * データが無ければ過去のシーズンは作らない。古いバックアップを復元したときも次の起動で移る。
+ */
+function syncCurrentSeason() {
+  const def = getCurrentSeasonDef();
+  const seasons = getSeasons();
+  const rest = seasons.filter(s => s !== CURRENT_SEASON_ID);
+  const savedNo = Number(localStorage.getItem(SEASON_NO_KEY)) || 0;
+  let next = [CURRENT_SEASON_ID, ...rest];
+  // 記録のほうが新しいとき（端末の時計のずれなど）は何もしない
+  if (savedNo > def.no) return;
+  if (savedNo < def.no && _hasCurrentSeasonData() && (savedNo || !_isUnmarkedDataCurrent(def, seasons))) {
+    // 記録が無いデータは、自動切り替えを始める前（シーズン1）のもの
+    const base = `season_past_s${savedNo || 1}`;
+    let pastId = base;
+    for (let n = 2; seasons.includes(pastId); n++) pastId = `${base}_${n}`;
+    _moveModeKeys(CURRENT_SEASON_ID, pastId);
+    next = [CURRENT_SEASON_ID, pastId, ...rest];
+  }
+  if (JSON.stringify(next) !== JSON.stringify(seasons)) saveSeasons(next);
+  if (savedNo !== def.no) localStorage.setItem(SEASON_NO_KEY, String(def.no));
 }
 
 /** シーズンモード（今のシーズン・過去のシーズン）かどうか。取得データは pvp-season */
@@ -121,11 +173,13 @@ function isPastSeasonMode(mode) {
 function getModeLabel(mode) {
   if (mode === 'pvp') return 'PvP';
   if (mode === 'pve') return 'PvE';
-  if (mode === CURRENT_SEASON_ID) return 'Season';
+  if (mode === CURRENT_SEASON_ID) return 'Season ' + getCurrentSeasonDef().no;
+  const auto = mode.match(/^season_past_s(\d+)(?:_(\d+))?$/);
+  if (auto) return `Season ${auto[1]}${auto[2] ? ' #' + auto[2] : ''}`;
   const past = mode.match(/^season_past_(\d{4})(\d{2})(\d{2})(?:_(\d+))?$/);
   if (past) return `過去 Season（〜${past[1]}/${past[2]}/${past[3]}${past[4] ? ' #' + past[4] : ''}）`;
   const m = mode.match(/^season_(\d+)$/);
-  if (m) return '過去 Season ' + m[1];
+  if (m) return `過去 Season（旧データ ${m[1]}）`;
   return mode;
 }
 
