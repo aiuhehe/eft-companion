@@ -160,7 +160,7 @@
   /* 上下はヘッダーの外側の余白（各16px）まで広げ、ツリーがモードバーの上に立つ高さにする */
   .xmas-box { position: absolute; inset: -16px 0; overflow: hidden; pointer-events: none; user-select: none; }
   /* right は右上のボタン・同期表示を避ける幅 */
-  .xmas { position: absolute; bottom: 2px; right: 390px; display: flex; align-items: flex-end; gap: 14px; }
+  .xmas { position: absolute; bottom: 2px; right: 390px; display: flex; align-items: flex-end; gap: 10px; }
   /* Windows の日本語環境で \ が「¥」にならないよう Consolas を monospace より前に置く */
   .xmas pre, .xmas .greet { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   .xmas pre { margin: 0; font-size: 10px; line-height: 1; color: var(--xmas-tree); }

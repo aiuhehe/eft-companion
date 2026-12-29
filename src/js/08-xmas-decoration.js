@@ -12,14 +12,29 @@ const XMAS_FLAKES = Array.from({ length: 18 }, (_, i) => ({
     animationDelay: -Math.random() * 14 + 's',
   },
 }));
-// ツリーの各行。[文字, 色のクラス] の並び（l1〜l3 は順番に点滅する電飾）
-const XMAS_TREE_ROWS = [
-  [['     '], ['★', 'star-top']],
-  [['    /'], ['o', 'l1'], ['\\']],
-  [['   /'], ['*', 'l2'], [' '], ['o', 'l3'], ['\\']],
-  [['  /'], ['o', 'l3'], [' '], ['*', 'l1'], [' '], ['o', 'l2'], ['\\']],
-  [[' /'], ['*', 'l1'], [' '], ['o', 'l2'], [' '], ['*', 'l3'], [' '], ['o', 'l1'], ['\\']],
-  [[' ‾‾‾'], ['|_|', 'trunk'], ['‾‾‾']],
+// 高さ違いのツリー3本（左から 大・小・中）。各行は [文字, 色のクラス] の並び（l1〜l3 は順番に点滅する電飾）
+const XMAS_TREES = [
+  [
+    [['    '], ['★', 'star-top']],
+    [['   /'], ['o', 'l1'], ['\\']],
+    [['  /'], ['*', 'l2'], [' '], ['o', 'l3'], ['\\']],
+    [[' /'], ['o', 'l3'], [' '], ['*', 'l1'], [' '], ['o', 'l2'], ['\\']],
+    [['/'], ['*', 'l1'], [' '], ['o', 'l2'], [' '], ['*', 'l3'], [' '], ['o', 'l1'], ['\\']],
+    [['‾‾‾'], ['|_|', 'trunk'], ['‾‾‾']],
+  ],
+  [
+    [['  '], ['★', 'star-top']],
+    [[' /'], ['*', 'l3'], ['\\']],
+    [['/'], ['o', 'l2'], [' '], ['*', 'l1'], ['\\']],
+    [['‾'], ['|_|', 'trunk'], ['‾']],
+  ],
+  [
+    [['   '], ['★', 'star-top']],
+    [['  /'], ['o', 'l2'], ['\\']],
+    [[' /'], ['*', 'l1'], [' '], ['o', 'l3'], ['\\']],
+    [['/'], ['o', 'l3'], [' '], ['*', 'l2'], [' '], ['o', 'l1'], ['\\']],
+    [['‾‾'], ['|_|', 'trunk'], ['‾‾']],
+  ],
 ];
 const XmasDecoration = React.memo(function XmasDecoration() {
   return (
@@ -29,11 +44,13 @@ const XmasDecoration = React.memo(function XmasDecoration() {
       </div>
       <div className="xmas">
         <div className="greet"><span>Merry</span><br /><span style={{ animationDelay: '.3s' }}>Christmas!</span></div>
-        <pre>
-          {XMAS_TREE_ROWS.map((row, r) => (
-            <div key={r}>{row.map(([text, cls], c) => <span key={c} className={cls}>{text}</span>)}</div>
-          ))}
-        </pre>
+        {XMAS_TREES.map((rows, t) => (
+          <pre key={t}>
+            {rows.map((row, r) => (
+              <div key={r}>{row.map(([text, cls], c) => <span key={c} className={cls}>{text}</span>)}</div>
+            ))}
+          </pre>
+        ))}
       </div>
     </div>
   );

@@ -33,7 +33,7 @@
 | `06-themes.js` | THEMES + applyTheme | ~16 |
 | `07-charts.js` | FleaHistoryChart, MultiLineFleaChart (JSX) | ~295 |
 | `08-pre-app.js` | イベント定数, プラン定数, getAmmoAcquisitions, タブ定義 `TAB_DEFS`＋URLハッシュでのタブ保持（`getTabFromHash`/`writeTabHash`・`#board=<id>` は `getBoardIdFromHash` で出撃準備タブ） | ~145 |
-| `08-xmas-decoration.js` | ヘッダーのクリスマスの飾り `XmasDecoration`（文字だけのツリー・文言・雪。`15-render-open.js` で表示・Issue #68）(JSX) | ~45 |
+| `08-xmas-decoration.js` | ヘッダーのクリスマスの飾り `XmasDecoration`（文字だけのツリー3本・文言・雪。`15-render-open.js` で表示・Issue #68）(JSX) | ~65 |
 | `09-friend-board.js` | Discord 出撃共有の仲間の目標（出撃準備タブの参加者のボタンで出す人を選ぶ `FriendMemberBar`）: `GET /api/boards`・`GET /api/boards/:id`・30秒ごとの読み直しフック `useFriendBoard`・出撃準備タブの `FriendMemberBar` / `FriendBoardView`・参加者フック `useFriendBoardPeople`（自分の分は手元の共有データに差し替え・自分を探す `findSelfMember`・目標ごとに残っている人 `holdersOf`＝地図の右の一覧の色の四角にも使う）（行は出撃準備タブの `renderObjRow` で描く）(JSX) | ~500 |
 | `09-manual-unlocks.js` | 手動登録したタスク↔アイテム紐づけの読み書き | ~35 |
 | `09-discord-link.js` | Discord 出撃共有の連携: Bot の URL 定数 `DISCORD_BOT_URL`（ビルド時に環境変数で置換）・`POST/DELETE /api/link`・`PUT /api/share`・自動同期フック `useDiscordSync`（30秒まとめ送信・同じ内容なら送らない）・ヘッダーの即時同期ボタン `DiscordSyncButton`・設定タブの `DiscordLinkSection` (JSX) | ~460 |
