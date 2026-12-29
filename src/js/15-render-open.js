@@ -9,6 +9,7 @@
       )}
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 16 }}>
+        <XmasDecoration />
         <h1 style={{ color: 'var(--accent)', fontSize: 20, fontWeight: 'bold', margin: 0, display:'flex', alignItems:'center', gap:8 }}>
           <Icon name="target" size={22} color="var(--accent)" /> EFT コンパニオン
         </h1>
