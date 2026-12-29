@@ -78,6 +78,13 @@
     --state-ok-deep: #14532d;
     --state-ok-bg-soft: rgba(34,197,94,0.12);  /* Wikiボタン背景 */
     --state-ok-bg-faint: rgba(34,197,94,0.10); /* タスクチップ背景 */
+    /* ヘッダーのクリスマスの飾り（Issue #68） */
+    --xmas-tree: #2f8f5b;
+    --xmas-red: #e04848;
+    --xmas-gold: #e8b100;
+    --xmas-blue: #4a90e2;
+    --xmas-trunk: #8b5a2b;
+    --xmas-snow: #9fc4e8;
   }
   /* ── マップピン吹き出し ── */
   .map-pin-bubble {
@@ -145,6 +152,35 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .app-loading-morph { animation-duration: 8s; }
+  }
+
+  /* ===== ヘッダーのクリスマスの飾り（Issue #68・08-xmas-decoration.js） ===== */
+  /* 親要素に position の指定が無いときだけ効く */
+  :where(:has(> .xmas-box)) { position: relative; }
+  /* 上下はヘッダーの外側の余白（各16px）まで広げ、ツリーがモードバーの上に立つ高さにする */
+  .xmas-box { position: absolute; inset: -16px 0; overflow: hidden; pointer-events: none; user-select: none; }
+  /* right は右上のボタン・同期表示を避ける幅 */
+  .xmas { position: absolute; bottom: 2px; right: 390px; display: flex; align-items: flex-end; gap: 14px; }
+  /* Windows の日本語環境で \ が「¥」にならないよう Consolas を monospace より前に置く */
+  .xmas pre, .xmas .greet { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .xmas pre { margin: 0; font-size: 10px; line-height: 1; color: var(--xmas-tree); }
+  /* ★ は他の文字より幅が広いフォントで出るので、1文字分の幅の中央に置く */
+  .xmas .star-top { display: inline-flex; justify-content: center; width: 1ch; color: var(--xmas-gold); animation: xmas-twinkle 1.6s ease-in-out infinite; }
+  .xmas .l1 { color: var(--xmas-red); animation: xmas-twinkle 1.3s ease-in-out infinite; }
+  .xmas .l2 { color: var(--xmas-gold); animation: xmas-twinkle 1.3s ease-in-out .45s infinite; }
+  .xmas .l3 { color: var(--xmas-blue); animation: xmas-twinkle 1.3s ease-in-out .9s infinite; }
+  .xmas .trunk { color: var(--xmas-trunk); }
+  .xmas .greet { font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--xmas-red); text-align: right; padding-bottom: 6px; }
+  .xmas .greet span { display: inline-block; animation: xmas-bob 2.4s ease-in-out infinite; }
+  .xmas-snow { position: absolute; inset: 0; }
+  .xmas-snow i { position: absolute; top: -16px; font-style: normal; color: var(--xmas-snow); opacity: .8; animation: xmas-fall linear infinite; }
+  @keyframes xmas-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  @keyframes xmas-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes xmas-fall { to { transform: translate(18px, 110px); } }
+  @media (max-width: 900px) { .xmas-box { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .xmas *, .xmas-snow i { animation: none !important; }
+    .xmas-snow { display: none; }
   }
   .progress-bar { background: var(--border); height: 6px; border-radius: 3px; overflow: hidden; }
   .progress-fill { background: var(--accent); height: 100%; border-radius: 3px; transition: width 0.3s; }
